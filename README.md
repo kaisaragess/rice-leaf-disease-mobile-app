@@ -17,6 +17,22 @@ Full-stack rice leaf disease classification application (**Bacterial leaf blight
 
 ---
 
+## Tangkapan Layar Aplikasi
+
+| Tampilan | Keterangan |
+| :---: | :--- |
+| <img src="layout/Screenshot%202026-12-06%20153517.png" width="240" alt="Halaman Pembuka" /> | **Halaman Pembuka** |
+| <img src="layout/Screenshot%202026-12-06%20153632.png" width="240" alt="Halaman Utama Deteksi" /> | **Halaman Utama (Deteksi)** |
+| <img src="layout/Screenshot%202026-12-06%20153720.png" width="240" alt="Preview Citra Input" /> | **Preview Citra Input** |
+| <img src="layout/Screenshot%202026-12-06%20153738.png" width="240" alt="Animasi Tahapan Pengolahan Citra" /> | **Animasi Tahapan Pengolahan Citra** |
+| <img src="layout/Screenshot%202026-12-06%20153759.png" width="240" alt="Hasil Diagnosa dan Probabilitas 3 Kelas" /> | **Hasil Diagnosa & Probabilitas 3 Kelas** |
+| <img src="layout/Screenshot%202026-12-06%20153838.png" width="240" alt="Proses Pengolahan Citra" /> | **Proses Pengolahan Citra** |
+| <img src="layout/Screenshot%202026-12-06%20153857.png" width="240" alt="Metrik Real-Time dan Benchmark 25-Fold CV" /> | **Metrik Real-Time & Benchmark 25-Fold CV** |
+| <img src="layout/Screenshot%202026-12-06%20153924.png" width="240" alt="Halaman Riwayat Deteksi" /> | **Halaman Riwayat Deteksi** |
+| <img src="layout/Screenshot%202026-12-06%20153946.png" width="240" alt="Dialog Edit dan Verifikasi Riwayat" /> | **Dialog Edit & Verifikasi Riwayat** |
+
+---
+
 ## Struktur Proyek
 
 ```text
