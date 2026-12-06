@@ -1,0 +1,72 @@
+# ==========================================
+# Python & Backend
+# ==========================================
+.venv/
+venv/
+env/
+ENV/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+
+# Local SQLite database & uploaded runtime images
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ==========================================
+# Flutter, Dart & Android Build Artifacts
+# ==========================================
+flutter_app/build/
+flutter_app/.dart_tool/
+flutter_app/.pub-cache/
+flutter_app/.pub/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+flutter_app/coverage/
+flutter_app/android/.gradle/
+flutter_app/android/local.properties
+flutter_app/android/.cxx/
+flutter_app/android/app/debug/
+flutter_app/android/app/profile/
+flutter_app/android/app/release/
+**/*.apk
+**/*.aab
+**/*.ipa
+**/*.keystore
+**/*.jks
+**/key.properties
+
+# ==========================================
+# IDE, OS & Logs
+# ==========================================
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+
+# ==========================================
+# Root Data-Processing / Duplicate Artifacts
+# (Dipisahkan untuk repository pengolahan data)
+# ==========================================
+/rice_leaf_backend_bundle_fix.joblib
+/requirements.txt
+/eksperimen_25fold_lengkap.csv
+/eksperimen_25fold_lengkap_dengan_ablation.csv
+/fungsi-fungsi.txt
+/spesifikasi_aplikasi_klasifikasi_penyakit_daun_padi_fastapi_flutter.md

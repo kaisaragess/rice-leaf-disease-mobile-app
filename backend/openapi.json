@@ -1,0 +1,1116 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Rice Leaf Disease Classification API",
+    "description": "REST API untuk klasifikasi 3 penyakit daun padi (Bacterial leaf blight, Brown spot, Leaf smut) menggunakan Pipeline P1 (2-Stage Segmentation + ROI Color/Contrast Enhancement + 140 Fitur) dan model Ensemble_Voting (Soft Voting), dengan 3 tabel relasional SQLite (diseases, predictions, field_verifications).",
+    "version": "1.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health Check",
+        "description": "Check server health, SQLite database connectivity, and active model status.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/diseases": {
+      "get": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "List Diseases",
+        "description": "Return master reference data of the 3 target rice leaf diseases.",
+        "operationId": "list_diseases_diseases_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiseaseListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/predict": {
+      "post": {
+        "tags": [
+          "Classification"
+        ],
+        "summary": "Predict Disease",
+        "description": "Classify a rice leaf image using Pipeline P1 + Ensemble_Voting and persist to `predictions`.",
+        "operationId": "predict_disease_predict_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_disease_predict_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/history": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "summary": "List History",
+        "description": "List prediction history ordered from newest to oldest (JOIN across 3 tables).",
+        "operationId": "list_history_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Jumlah maksimal data yang dikembalikan",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Jumlah maksimal data yang dikembalikan"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Jumlah data yang dilewati untuk paginasi",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Jumlah data yang dilewati untuk paginasi"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/history/{history_id}": {
+      "get": {
+        "tags": [
+          "History"
+        ],
+        "summary": "Get History Detail",
+        "description": "Retrieve a single prediction history entry by ID.",
+        "operationId": "get_history_detail_history__history_id__get",
+        "parameters": [
+          {
+            "name": "history_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "History Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "History"
+        ],
+        "summary": "Update History",
+        "description": "Upsert field metadata (location_label, notes, verified_class) in `field_verifications`.",
+        "operationId": "update_history_history__history_id__put",
+        "parameters": [
+          {
+            "name": "history_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "History Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryUpdateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "History"
+        ],
+        "summary": "Delete History",
+        "description": "Delete a prediction entry (cascading to `field_verifications`) and remove its image file.",
+        "operationId": "delete_history_history__history_id__delete",
+        "parameters": [
+          {
+            "name": "history_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "History Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteHistoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BenchmarkMetrics25Fold": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "examples": [
+              "Metrik evaluasi statis 25-Fold CV untuk P1 + Ensemble_Voting"
+            ]
+          },
+          "macro_f1": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Macro F1",
+            "examples": [
+              0.8542
+            ]
+          },
+          "balanced_accuracy": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Balanced Accuracy",
+            "examples": [
+              0.8567
+            ]
+          },
+          "accuracy": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Accuracy",
+            "examples": [
+              0.8567
+            ]
+          },
+          "precision": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Precision",
+            "examples": [
+              0.861
+            ]
+          },
+          "recall": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Recall",
+            "examples": [
+              0.8567
+            ]
+          },
+          "f1_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "F1 Score",
+            "examples": [
+              0.8542
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "note",
+          "macro_f1",
+          "balanced_accuracy",
+          "accuracy",
+          "precision",
+          "recall",
+          "f1_score"
+        ],
+        "title": "BenchmarkMetrics25Fold"
+      },
+      "Body_predict_disease_predict_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "File citra daun padi (JPG/PNG)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_predict_disease_predict_post"
+      },
+      "DeleteHistoryResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "success",
+            "examples": [
+              "success"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "examples": [
+              "Riwayat prediksi berhasil dihapus."
+            ]
+          },
+          "deleted_id": {
+            "type": "integer",
+            "title": "Deleted Id",
+            "examples": [
+              1
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "deleted_id"
+        ],
+        "title": "DeleteHistoryResponse"
+      },
+      "DiseaseItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "Bacterial leaf blight"
+            ]
+          },
+          "pathogen": {
+            "type": "string",
+            "title": "Pathogen",
+            "examples": [
+              "Xanthomonas oryzae"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "recommendation": {
+            "type": "string",
+            "title": "Recommendation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "pathogen",
+          "description",
+          "recommendation"
+        ],
+        "title": "DiseaseItem"
+      },
+      "DiseaseListResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "success",
+            "examples": [
+              "success"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "examples": [
+              3
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiseaseItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "DiseaseListResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "examples": [
+              "ok"
+            ]
+          },
+          "database": {
+            "type": "string",
+            "title": "Database",
+            "examples": [
+              "connected"
+            ]
+          },
+          "model_loaded": {
+            "type": "boolean",
+            "title": "Model Loaded",
+            "examples": [
+              true
+            ]
+          },
+          "active_model": {
+            "$ref": "#/components/schemas/ModelInfo"
+          },
+          "class_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Class Names",
+            "examples": [
+              [
+                "Bacterial leaf blight",
+                "Brown spot",
+                "Leaf smut"
+              ]
+            ]
+          },
+          "input_image_size": {
+            "$ref": "#/components/schemas/InputImageSize"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database",
+          "model_loaded",
+          "active_model",
+          "class_names",
+          "input_image_size"
+        ],
+        "title": "HealthResponse"
+      },
+      "HistoryItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "pipeline": {
+            "type": "string",
+            "title": "Pipeline"
+          },
+          "classifier": {
+            "type": "string",
+            "title": "Classifier"
+          },
+          "predicted_class": {
+            "type": "string",
+            "title": "Predicted Class"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "probabilities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Probabilities"
+          },
+          "leaf_area_ratio": {
+            "type": "number",
+            "title": "Leaf Area Ratio"
+          },
+          "lesion_ratio": {
+            "type": "number",
+            "title": "Lesion Ratio"
+          },
+          "preprocessing_ms": {
+            "type": "number",
+            "title": "Preprocessing Ms"
+          },
+          "prediction_ms": {
+            "type": "number",
+            "title": "Prediction Ms"
+          },
+          "total_ms": {
+            "type": "number",
+            "title": "Total Ms"
+          },
+          "image_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Path"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "location_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Label"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "verified_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Class"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "pipeline",
+          "classifier",
+          "predicted_class",
+          "confidence",
+          "probabilities",
+          "leaf_area_ratio",
+          "lesion_ratio",
+          "preprocessing_ms",
+          "prediction_ms",
+          "total_ms"
+        ],
+        "title": "HistoryItem"
+      },
+      "HistoryListResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "success",
+            "examples": [
+              "success"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "examples": [
+              12
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Limit",
+            "examples": [
+              50
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "examples": [
+              0
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "HistoryListResponse"
+      },
+      "HistoryUpdateRequest": {
+        "properties": {
+          "location_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Label",
+            "description": "Nama petak atau lokasi sawah",
+            "examples": [
+              "Petak B2 - Varietas Ciherang"
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes",
+            "description": "Catatan lapangan atau tindakan penanganan",
+            "examples": [
+              "Sudah diberi perlakuan, pantau kembali 3 hari lagi."
+            ]
+          },
+          "verified_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Class",
+            "description": "Label verifikasi manual oleh pakar/pengguna (salah satu dari 3 kelas target)",
+            "examples": [
+              "Bacterial leaf blight"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "HistoryUpdateRequest"
+      },
+      "HistoryUpdateResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "success",
+            "examples": [
+              "success"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "examples": [
+              "Riwayat prediksi berhasil diperbarui."
+            ]
+          },
+          "item": {
+            "$ref": "#/components/schemas/HistoryItem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "item"
+        ],
+        "title": "HistoryUpdateResponse"
+      },
+      "InputImageSize": {
+        "properties": {
+          "width": {
+            "type": "integer",
+            "title": "Width",
+            "examples": [
+              384
+            ]
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height",
+            "examples": [
+              128
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "width",
+          "height"
+        ],
+        "title": "InputImageSize"
+      },
+      "ModelInfo": {
+        "properties": {
+          "pipeline": {
+            "type": "string",
+            "title": "Pipeline",
+            "examples": [
+              "P1"
+            ]
+          },
+          "classifier": {
+            "type": "string",
+            "title": "Classifier",
+            "examples": [
+              "Ensemble_Voting"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "pipeline",
+          "classifier"
+        ],
+        "title": "ModelInfo"
+      },
+      "PredictResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "success",
+            "examples": [
+              "success"
+            ]
+          },
+          "history_id": {
+            "type": "integer",
+            "title": "History Id",
+            "examples": [
+              1
+            ]
+          },
+          "model_info": {
+            "$ref": "#/components/schemas/ModelInfo"
+          },
+          "prediction": {
+            "$ref": "#/components/schemas/PredictionDetail"
+          },
+          "visual_metrics": {
+            "$ref": "#/components/schemas/VisualMetrics"
+          },
+          "timing_ms": {
+            "$ref": "#/components/schemas/TimingMetrics"
+          },
+          "benchmark_metrics_25fold": {
+            "$ref": "#/components/schemas/BenchmarkMetrics25Fold"
+          },
+          "visualizations_base64": {
+            "items": {
+              "$ref": "#/components/schemas/VisualizationStep"
+            },
+            "type": "array",
+            "title": "Visualizations Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "history_id",
+          "model_info",
+          "prediction",
+          "visual_metrics",
+          "timing_ms",
+          "benchmark_metrics_25fold",
+          "visualizations_base64"
+        ],
+        "title": "PredictResponse"
+      },
+      "PredictionDetail": {
+        "properties": {
+          "predicted_class": {
+            "type": "string",
+            "title": "Predicted Class",
+            "examples": [
+              "Bacterial leaf blight"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "examples": [
+              0.9124
+            ]
+          },
+          "probabilities": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Probabilities",
+            "examples": [
+              {
+                "Bacterial leaf blight": 0.9124,
+                "Brown spot": 0.0612,
+                "Leaf smut": 0.0264
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "predicted_class",
+          "confidence",
+          "probabilities"
+        ],
+        "title": "PredictionDetail"
+      },
+      "TimingMetrics": {
+        "properties": {
+          "preprocessing_ms": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Preprocessing Ms",
+            "examples": [
+              84.52
+            ]
+          },
+          "prediction_ms": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Prediction Ms",
+            "examples": [
+              6.18
+            ]
+          },
+          "total_ms": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Total Ms",
+            "examples": [
+              90.7
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "preprocessing_ms",
+          "prediction_ms",
+          "total_ms"
+        ],
+        "title": "TimingMetrics"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VisualMetrics": {
+        "properties": {
+          "leaf_area_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Leaf Area Ratio",
+            "examples": [
+              0.42
+            ]
+          },
+          "lesion_severity_ratio": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Lesion Severity Ratio",
+            "examples": [
+              0.37
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "leaf_area_ratio",
+          "lesion_severity_ratio"
+        ],
+        "title": "VisualMetrics"
+      },
+      "VisualizationStep": {
+        "properties": {
+          "step": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Step",
+            "examples": [
+              1
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "examples": [
+              "Citra Asli"
+            ]
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle",
+            "examples": [
+              "Input Resized (384x128)"
+            ]
+          },
+          "image_base64": {
+            "type": "string",
+            "title": "Image Base64",
+            "description": "Base64-encoded PNG image"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "title",
+          "subtitle",
+          "image_base64"
+        ],
+        "title": "VisualizationStep"
+      }
+    }
+  }
+}
